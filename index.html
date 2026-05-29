@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #F7F7F5;
+  --surface: #FFFFFF;
+  --border: rgba(0,0,0,0.08);
+  --border-md: rgba(0,0,0,0.14);
+  --text: #111110;
+  --text-2: #6B6B66;
+  --text-3: #A8A8A3;
+  --blue: #185FA5;
+  --blue-bg: #E6F1FB;
+  --blue-dark: #0C447C;
+  --amber: #BA7517;
+  --amber-bg: #FEF3E2;
+  --green: #1E8449;
+  --yellow: #D97706;
+  --red: #C0392B;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --font: 'DM Sans', sans-serif;
+  --mono: 'DM Mono', monospace;
+  --nav-h: 52px;
+  --tab-h: 44px;
+  --sub-h: 40px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; }
+
+/* ── LAYOUT ── */
+#app { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+/* ── TOP NAV ── */
+.topnav {
+  height: var(--nav-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 10;
+}
+.brand {
+  display: flex; align-items: center; gap: 9px;
+  padding-right: 16px;
+  border-right: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.brand-icon {
+  width: 30px; height: 30px; border-radius: 9px;
+  background: var(--blue); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.brand-name { font-size: 14px; font-weight: 600; letter-spacing: -.02em; }
+
+.day-toggle {
+  display: flex; align-items: center; gap: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px;
+  flex-shrink: 0;
+}
+.dt-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 14px;
+  border-radius: 7px;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  color: var(--text-3);
+  white-space: nowrap;
+  transition: all .15s;
+  user-select: none;
+}
+.dt-btn:hover { color: var(--text-2); }
+.dt-btn.odd-active { background: var(--blue); color: #fff; }
+.dt-btn.even-active { background: var(--amber); color: #fff; }
+.dt-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.spacer { flex: 1; }
+
+.month-nav { display: flex; align-items: center; gap: 5px; }
+.mn-btn {
+  width: 28px; height: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-md);
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 13px; color: var(--text-2);
+  transition: background .12s;
+}
+.mn-btn:hover { background: var(--bg); }
+.mn-label {
+  font-size: 12px; font-weight: 500; color: var(--text-2);
+  min-width: 76px; text-align: center;
+  font-family: var(--mono);
+}
+
+.nav-sep { width: 1px; height: 20px; background: var(--border); flex-shrink: 0; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px; font-weight: 500;
+  cursor: pointer; white-space: nowrap;
+  font-family: var(--font);
+  transition: background .12s;
+}
+.btn:hover { background: var(--bg); }
+.btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-primary:hover { background: var(--blue-dark); }
+.btn-primary.amber { background: var(--amber); border-color: var(--amber); }
+.btn-primary.amber:hover { background: #9a6012; }
+.btn-icon {
+  width: 32px; height: 32px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-md);
+  background: var(--surface);
+  cursor: pointer; font-size: 16px; color: var(--text-2);
+  transition: background .12s;
+  position: relative;
+}
+.btn-icon:hover { background: var(--bg); }
+
+/* ── GROUP TABS ROW ── */
+.tabnav {
+  height: var(--tab-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: stretch;
+  padding: 0 18px;
+  gap: 0;
+  flex-shrink: 0;
+  overflow-x: auto;
+}
+.tabnav::-webkit-scrollbar { display: none; }
+.gtab {
+  display: flex; align-items: center; gap: 7px;
+  padding: 0 14px;
+  cursor: pointer;
+  font-size: 12px; font-weight: 500;
+  color: var(--text-3);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color .12s;
+  user-select: none;
+}
+.gtab:hover { color: var(--text-2); background: var(--bg); }
+.gtab.active-odd { color: var(--blue); border-bottom-color: var(--blue); }
+.gtab.active-even { color: var(--amber); border-bottom-color: var(--amber); }
+.gtab-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.gtab-count {
+  font-size: 10px; padding: 1px 6px; border-radius: 10px;
+  background: var(--bg); color: var(--text-3);
+  border: 1px solid var(--border);
+}
+.gtab.active-odd .gtab-count { background: var(--blue-bg); color: var(--blue); border-color: #B5D4F4; }
+.gtab.active-even .gtab-count { background: var(--amber-bg); color: var(--amber); border-color: #FAC775; }
+
+/* ── SUBBAR ── */
+.subbar {
+  height: var(--sub-h);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 18px;
+  flex-shrink: 0;
+}
+.sb-name { font-size: 13px; font-weight: 600; }
+.pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; color: var(--text-3);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2px 9px;
+}
+
+/* ── CONTENT ── */
+.content { flex: 1; overflow-y: auto; padding: 14px 18px; }
+
+/* ── TABLE CARD ── */
+.tbl-card {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.tbl-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+col.c-name { width: 160px; }
+col.c-day { width: 62px; }
+thead th {
+  padding: 9px 8px;
+  font-weight: 500; color: var(--text-3);
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  background: var(--surface);
+  white-space: nowrap;
+  position: sticky; top: 0; z-index: 2;
+}
+thead th.tl { text-align: left; padding-left: 16px; }
+thead th.today-h { background: #EBF4FF; }
+.dh { display: flex; flex-direction: column; align-items: center; line-height: 1.3; gap: 1px; }
+.dh-d { font-size: 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-3); }
+.dh-n { font-size: 13px; font-weight: 600; }
+.today-h .dh-d { color: #378ADD; }
+.today-h .dh-n { color: var(--blue-dark); }
+.today-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--blue); margin: 0 auto; }
+
+tbody tr:hover td { background: #F4F8FF; }
+tbody tr:nth-child(even) td { background: #FAFAF9; }
+tbody tr:nth-child(even):hover td { background: #F4F8FF; }
+tbody tr:last-child td { border-bottom: none; }
+td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+td.tl { padding-left: 16px; }
+td.tc { text-align: center; }
+td.today-cell { background: #F5F9FF !important; }
+tbody tr:hover td.today-cell { background: #E8F1FF !important; }
+
+.avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 600;
+  margin-right: 8px; vertical-align: middle;
+  flex-shrink: 0;
+}
+.student-name { font-size: 12px; font-weight: 500; }
+
+/* ── ATTENDANCE SELECT ── */
+.att-select {
+  appearance: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font);
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 6px;
+  padding: 3px 8px;
+  min-width: 52px;
+  text-align: center;
+  transition: background .12s;
+}
+.att-select.s-full { background: #1E8449; color: #fff; }
+.att-select.s-partial { background: #D97706; color: #fff; }
+.att-select.s-absent { background: #C0392B; color: #fff; }
+.att-select.s-empty { background: #EFEFED; color: var(--text-3); }
+.att-select option { background: var(--surface); color: var(--text); }
+
+/* ── TABLE FOOTER ── */
+.tbl-footer {
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  background: #FAFAF9;
+  display: flex; align-items: center; gap: 14px;
+}
+.legend { display: flex; align-items: center; gap: 12px; flex: 1; }
+.leg-item { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-2); }
+.leg-chip {
+  display: inline-flex; align-items: center;
+  border-radius: 5px; font-size: 9px; font-weight: 500;
+  padding: 2px 7px; color: #fff;
+}
+
+/* ── MODAL OVERLAY ── */
+.overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.4);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  padding: 20px;
+}
+.overlay.hidden { display: none; }
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.modal-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  position: sticky; top: 0;
+  background: var(--surface);
+  z-index: 1;
+}
+.modal-title { font-size: 14px; font-weight: 600; flex: 1; }
+.modal-close {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; border-radius: var(--radius-sm);
+  font-size: 16px; color: var(--text-3);
+}
+.modal-close:hover { background: var(--bg); color: var(--text); }
+.modal-body { padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.modal-footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border);
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+
+/* ── FORM ── */
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-label { font-size: 11px; font-weight: 500; color: var(--text-2); }
+.form-input {
+  padding: 8px 11px;
+  border: 1px solid var(--border-md);
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color .12s;
+}
+.form-input:focus { border-color: var(--blue); }
+.form-select {
+  padding: 8px 11px;
+  border: 1px solid var(--border-md);
+  border-radius: var(--radius-sm);
+  font-family: var(--font);
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  cursor: pointer;
+}
+.form-select:focus { border-color: var(--blue); }
+
+/* ── DROPDOWN MENU ── */
+.dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-md);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgba(0,0,0,.1);
+  min-width: 210px;
+  z-index: 50;
+  overflow: hidden;
+}
+.dropdown.hidden { display: none; }
+.dd-section { padding: 4px 0; }
+.dd-label {
+  font-size: 9px; font-weight: 600;
+  color: var(--text-3);
+  text-transform: uppercase; letter-spacing: .07em;
+  padding: 6px 12px 3px;
+}
+.dd-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 12px; font-weight: 500;
+  color: var(--text);
+  transition: background .1s;
+}
+.dd-item:hover { background: var(--bg); }
+.dd-item.danger { color: var(--red); }
+.dd-icon {
+  width: 26px; height: 26px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.dd-sep { height: 1px; background: var(--border); margin: 2px 0; }
+
+/* ── STATS MODAL ── */
+.stats-grid {
+  display: grid; grid-template-columns: repeat(4,1fr);
+  border-bottom: 1px solid var(--border);
+}
+.stat-cell {
+  padding: 14px;
+  border-right: 1px solid var(--border);
+}
+.stat-cell:last-child { border-right: none; }
+.stat-label { font-size: 10px; color: var(--text-3); margin-bottom: 4px; }
+.stat-val { font-size: 22px; font-weight: 600; font-family: var(--mono); }
+
+.bar-section { padding: 16px 18px; }
+.bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bar-lbl { font-size: 11px; color: var(--text-2); width: 60px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+.bar-track { flex: 1; height: 7px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 4px; transition: width .4s ease; }
+.bar-pct { font-size: 11px; font-weight: 600; width: 36px; text-align: right; font-family: var(--mono); }
+
+/* ── SETTINGS PAGE ── */
+.settings-page { display: none; flex-direction: column; height: 100%; }
+.settings-page.visible { display: flex; }
+.settings-content { flex: 1; overflow-y: auto; padding: 24px; }
+.settings-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.settings-section-title {
+  font-size: 12px; font-weight: 600;
+  color: var(--text-2);
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #FAFAF9;
+  text-transform: uppercase; letter-spacing: .05em;
+}
+.settings-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row-label { font-size: 12px; font-weight: 500; width: 180px; flex-shrink: 0; }
+.settings-row-input { flex: 1; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: #111;
+  color: #fff;
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  font-size: 13px;
+  z-index: 200;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all .2s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.success { background: var(--green); }
+.toast.error { background: var(--red); }
+
+/* ── LOADING ── */
+.loading-overlay {
+  position: fixed; inset: 0;
+  background: rgba(247,247,245,.8);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 300;
+  font-size: 13px; color: var(--text-2);
+  gap: 10px;
+}
+.loading-overlay.hidden { display: none; }
+.spinner {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border-md);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── EMPTY STATE ── */
+.empty {
+  padding: 40px;
+  text-align: center;
+  color: var(--text-3);
+  font-size: 13px;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-md); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<div id="loading-overlay" class="loading-overlay">
+  <div class="spinner"></div>
+  <span>Loading EduTrack…</span>
+</div>
+<div id="toast" class="toast"></div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div id="app" style="display:none;">
+
+  <!-- TOP NAV -->
+  <div class="topnav">
+    <div class="brand">
+      <div class="brand-icon">🎓</div>
+      <span class="brand-name">EduTrack</span>
+    </div>
+
+    <div class="day-toggle">
+      <div class="dt-btn odd-active" id="btn-odd" onclick="switchDay('odd')">
+        <span class="dt-dot" style="background:#B5D4F4;"></span>
+        Mon · Wed · Fri
+      </div>
+      <div class="dt-btn" id="btn-even" onclick="switchDay('even')">
+        <span class="dt-dot" style="background:#FAC775;"></span>
+        Tue · Thu · Sat
+      </div>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="month-nav">
+      <div class="mn-btn" onclick="changeMonth(-1)">&#8249;</div>
+      <div class="mn-label" id="mn-label">May 2026</div>
+      <div class="mn-btn" onclick="changeMonth(1)">&#8250;</div>
+    </div>
+
+    <div class="nav-sep"></div>
+
+    <button class="btn btn-primary" id="notify-all-btn" onclick="notifyAll()">
+      &#10148; Notify all today
+    </button>
+
+    <div class="btn-icon" id="menu-btn" onclick="toggleMenu()" style="position:relative;">
+      &#8943;
+      <div class="dropdown hidden" id="main-menu" onclick="event.stopPropagation()">
+        <div class="dd-section">
+          <div class="dd-label">Students</div>
+          <div class="dd-item" onclick="openModal('add-student')">
+            <div class="dd-icon" style="background:#E1F5EE;color:#0F6E56;">+</div>Add student
+          </div>
+          <div class="dd-item" onclick="openModal('edit-student')">
+            <div class="dd-icon" style="background:#EEEDFE;color:#534AB7;">✎</div>Edit student
+          </div>
+          <div class="dd-item" onclick="openModal('transfer-student')">
+            <div class="dd-icon" style="background:#FAEEDA;color:#854F0B;">⇄</div>Transfer student
+          </div>
+          <div class="dd-item danger" onclick="openModal('remove-student')">
+            <div class="dd-icon" style="background:#FCEBEB;color:#A32D2D;">−</div>Remove student
+          </div>
+        </div>
+        <div class="dd-sep"></div>
+        <div class="dd-section">
+          <div class="dd-label">Group</div>
+          <div class="dd-item" onclick="openModal('new-group')">
+            <div class="dd-icon" style="background:#E6F1FB;color:#185FA5;">+</div>New group
+          </div>
+          <div class="dd-item" onclick="openModal('edit-group')">
+            <div class="dd-icon" style="background:#FAEEDA;color:#854F0B;">✎</div>Change schedule
+          </div>
+          <div class="dd-item" onclick="openStatsModal()">
+            <div class="dd-icon" style="background:#E6F1FB;color:#185FA5;">📊</div>Statistics
+          </div>
+          <div class="dd-item" onclick="showSettings()">
+            <div class="dd-icon" style="background:#F1EFE8;color:#5F5E5A;">⚙</div>Settings
+          </div>
+          <div class="dd-item danger" onclick="openModal('delete-group')">
+            <div class="dd-icon" style="background:#FCEBEB;color:#A32D2D;">🗑</div>Delete group
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GROUP TABS ROW -->
+  <div class="tabnav" id="tabnav"></div>
+
+  <!-- MAIN VIEW (attendance table) -->
+  <div id="main-view" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+    <!-- SUBBAR -->
+    <div class="subbar">
+      <span class="sb-name" id="sb-name">Group 1</span>
+      <span class="pill" id="sb-days-pill"></span>
+      <span class="pill" id="sb-count-pill"></span>
+      <div class="spacer"></div>
+      <button class="btn" id="notify-group-btn" onclick="notifyGroup()">
+        &#10148; Notify this group
+      </button>
+    </div>
+    <!-- TABLE -->
+    <div class="content">
+      <div class="tbl-card">
+        <div class="tbl-wrap">
+          <table id="att-table">
+            <colgroup id="att-cols"></colgroup>
+            <thead id="att-head"></thead>
+            <tbody id="att-body"></tbody>
+          </table>
+        </div>
+        <div class="tbl-footer">
+          <div class="legend">
+            <div class="leg-item"><span class="leg-chip" style="background:#1E8449;">Full HW</span></div>
+            <div class="leg-item"><span class="leg-chip" style="background:#D97706;">Partial</span></div>
+            <div class="leg-item"><span class="leg-chip" style="background:#C0392B;">Absent</span></div>
+            <div class="leg-item" style="color:var(--text-3);font-size:10px;">— Not marked</div>
+          </div>
+          <span id="tbl-meta" style="font-size:10px;color:var(--text-3);font-family:var(--mono);"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS VIEW -->
+  <div id="settings-view" class="settings-page">
+    <div class="topnav" style="border-top:1px solid var(--border);">
+      <button class="btn" onclick="hideSettings()">&#8592; Back</button>
+      <span style="font-size:14px;font-weight:600;margin-left:8px;">Settings</span>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save changes</button>
+    </div>
+    <div class="settings-content">
+      <div class="settings-section">
+        <div class="settings-section-title">Telegram</div>
+        <div class="settings-row">
+          <div class="settings-row-label">Bot Token</div>
+          <div class="settings-row-input">
+            <input class="form-input" style="width:100%;" id="set-bot-token" placeholder="Bot token">
+          </div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">SMS Gate</div>
+        <div class="settings-row">
+          <div class="settings-row-label">API URL</div>
+          <div class="settings-row-input"><input class="form-input" style="width:100%;" id="set-sms-url"></div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-label">Login</div>
+          <div class="settings-row-input"><input class="form-input" style="width:100%;" id="set-sms-login"></div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-label">Password</div>
+          <div class="settings-row-input"><input class="form-input" style="width:100%;" id="set-sms-password" type="password"></div>
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-label">SIM Slot</div>
+          <div class="settings-row-input"><input class="form-input" style="width:80px;" id="set-sms-sim" placeholder="1"></div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Notification Messages</div>
+        <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+          <div class="settings-row-label" style="width:auto;">🟢 Present + Full HW</div>
+          <textarea class="form-input" style="width:100%;height:60px;resize:vertical;" id="set-msg-full"></textarea>
+        </div>
+        <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+          <div class="settings-row-label" style="width:auto;">🟡 Present + Partial H/W</div>
+          <textarea class="form-input" style="width:100%;height:60px;resize:vertical;" id="set-msg-partial"></textarea>
+        </div>
+        <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:6px;">
+          <div class="settings-row-label" style="width:auto;">🔴 Absent</div>
+          <textarea class="form-input" style="width:100%;height:60px;resize:vertical;" id="set-msg-absent"></textarea>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-section-title">Telegram Chat IDs per Group</div>
+        <div id="tg-chat-ids"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODALS ══════════ -->
+
+<!-- ADD STUDENT -->
+<div class="overlay hidden" id="modal-add-student">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add student</span>
+      <div class="modal-close" onclick="closeModal('add-student')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Full name *</label>
+        <input class="form-input" id="add-name" placeholder="e.g. Azizbek Toshmatov">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone number</label>
+        <input class="form-input" id="add-phone" placeholder="+998 90 000 00 00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Group *</label>
+        <select class="form-select" id="add-group"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <input class="form-input" id="add-notes" placeholder="Optional notes">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('add-student')">Cancel</button>
+      <button class="btn btn-primary" onclick="addStudent()">Add student</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT STUDENT -->
+<div class="overlay hidden" id="modal-edit-student">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Edit student</span>
+      <div class="modal-close" onclick="closeModal('edit-student')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Select student *</label>
+        <select class="form-select" id="edit-select" onchange="fillEditForm()"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Full name</label>
+        <input class="form-input" id="edit-name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone number</label>
+        <input class="form-input" id="edit-phone">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <input class="form-input" id="edit-notes">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('edit-student')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEditStudent()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRANSFER STUDENT -->
+<div class="overlay hidden" id="modal-transfer-student">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Transfer student</span>
+      <div class="modal-close" onclick="closeModal('transfer-student')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Select student *</label>
+        <select class="form-select" id="transfer-select"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Transfer to group *</label>
+        <select class="form-select" id="transfer-to-group"></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('transfer-student')">Cancel</button>
+      <button class="btn btn-primary" onclick="transferStudent()">Transfer</button>
+    </div>
+  </div>
+</div>
+
+<!-- REMOVE STUDENT -->
+<div class="overlay hidden" id="modal-remove-student">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Remove student</span>
+      <div class="modal-close" onclick="closeModal('remove-student')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Select student to remove *</label>
+        <select class="form-select" id="remove-select"></select>
+      </div>
+      <p style="font-size:12px;color:var(--text-3);">The student will be deactivated. Attendance history is kept.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('remove-student')">Cancel</button>
+      <button class="btn btn-primary" style="background:var(--red);border-color:var(--red);" onclick="removeStudent()">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW GROUP -->
+<div class="overlay hidden" id="modal-new-group">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">New group</span>
+      <div class="modal-close" onclick="closeModal('new-group')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Group name *</label>
+        <input class="form-input" id="new-group-name" placeholder="e.g. Group 7">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Schedule *</label>
+        <select class="form-select" id="new-group-schedule">
+          <option value="odd">Mon / Wed / Fri</option>
+          <option value="even">Tue / Thu / Sat</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <input type="color" class="form-input" id="new-group-color" value="#185FA5" style="height:40px;padding:4px;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Telegram Chat ID</label>
+        <input class="form-input" id="new-group-tg" placeholder="-1001234567890">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('new-group')">Cancel</button>
+      <button class="btn btn-primary" onclick="createGroup()">Create group</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT GROUP -->
+<div class="overlay hidden" id="modal-edit-group">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Change schedule</span>
+      <div class="modal-close" onclick="closeModal('edit-group')">✕</div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Group name</label>
+        <input class="form-input" id="eg-name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Schedule</label>
+        <select class="form-select" id="eg-schedule">
+          <option value="odd">Mon / Wed / Fri</option>
+          <option value="even">Tue / Thu / Sat</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Color</label>
+        <input type="color" class="form-input" id="eg-color" style="height:40px;padding:4px;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Telegram Chat ID</label>
+        <input class="form-input" id="eg-tg">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('edit-group')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEditGroup()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE GROUP -->
+<div class="overlay hidden" id="modal-delete-group">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Delete group</span>
+      <div class="modal-close" onclick="closeModal('delete-group')">✕</div>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;">Are you sure you want to delete <strong id="del-group-name"></strong>? All students and attendance records will be permanently deleted.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('delete-group')">Cancel</button>
+      <button class="btn btn-primary" style="background:var(--red);border-color:var(--red);" onclick="deleteGroup()">Delete permanently</button>
+    </div>
+  </div>
+</div>
+
+<!-- STATISTICS MODAL -->
+<div class="overlay hidden" id="modal-stats">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-header">
+      <span style="font-size:15px;">📊</span>
+      <span class="modal-title">Statistics</span>
+      <div class="month-nav" style="margin-left:auto;">
+        <div class="mn-btn" onclick="changeStatsMonth(-1)">&#8249;</div>
+        <div class="mn-label" id="stats-mn-label"></div>
+        <div class="mn-btn" onclick="changeStatsMonth(1)">&#8250;</div>
+      </div>
+      <div class="modal-close" onclick="closeModal('stats')">✕</div>
+    </div>
+    <div class="stats-grid" id="stats-summary"></div>
+    <div class="bar-section" id="stats-bars"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  CONFIG
+// ══════════════════════════════════════════════
+const SUPABASE_URL = 'https://wfpphviaosfedotbivtb.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndmcHBodmlhb3NmZWRvdGJpdnRiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAwNjI0MzgsImV4cCI6MjA5NTYzODQzOH0.HyY11YK2hjmRogCGMKcB_s6EpwGM7OQbFtR7HNTLryQ';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let groups = [];
+let students = [];   // all active students
+let attendance = {}; // key: "studentId_YYYY-MM-DD" → status
+let settings = {};
+let currentDay = 'odd';
+let currentGroupId = null;
+let currentYear = new Date().getFullYear();
+let currentMonth = new Date().getMonth(); // 0-indexed
+let statsYear = currentYear;
+let statsMonth = currentMonth;
+
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// Avatar colors pool
+const AVATAR_COLORS = [
+  {bg:'#E6F1FB',fg:'#0C447C'},{bg:'#E1F5EE',fg:'#085041'},
+  {bg:'#EEEDFE',fg:'#3C3489'},{bg:'#FBEAF0',fg:'#72243E'},
+  {bg:'#FAEEDA',fg:'#633806'},{bg:'#F1EFE8',fg:'#444441'},
+];
+function avatarColor(i){ return AVATAR_COLORS[i % AVATAR_COLORS.length]; }
+function initials(name){ return name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+async function init() {
+  try {
+    await Promise.all([loadGroups(), loadSettings()]);
+    await loadStudents();
+    if (groups.length > 0) {
+      const oddGroups = groups.filter(g=>g.schedule==='odd');
+      currentGroupId = oddGroups.length ? oddGroups[0].id : groups[0].id;
+    }
+    await loadAttendance();
+    renderAll();
+    document.getElementById('loading-overlay').classList.add('hidden');
+    document.getElementById('app').style.display = 'flex';
+    applySettingsToUI();
+  } catch(e) {
+    console.error(e);
+    showToast('Failed to load data: ' + e.message, 'error');
+    document.getElementById('loading-overlay').classList.add('hidden');
+    document.getElementById('app').style.display = 'flex';
+  }
+}
+
+async function loadGroups() {
+  const { data, error } = await sb.from('groups').select('*').order('name');
+  if (error) throw error;
+  groups = data || [];
+}
+
+async function loadStudents() {
+  const { data, error } = await sb.from('students').select('*').eq('active', true).order('name');
+  if (error) throw error;
+  students = data || [];
+}
+
+async function loadAttendance() {
+  const firstDay = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-01`;
+  const lastDay  = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${new Date(currentYear, currentMonth+1, 0).getDate()}`;
+  const { data, error } = await sb.from('attendance')
+    .select('*')
+    .gte('date', firstDay)
+    .lte('date', lastDay);
+  if (error) throw error;
+  attendance = {};
+  (data||[]).forEach(r => { attendance[`${r.student_id}_${r.date}`] = r.status; });
+}
+
+async function loadSettings() {
+  const { data, error } = await sb.from('settings').select('*');
+  if (error) throw error;
+  settings = {};
+  (data||[]).forEach(r => { settings[r.key] = r.value; });
+}
+
+// ══════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════
+function renderAll() {
+  renderTabs();
+  renderSubbar();
+  renderTable();
+  updateNotifyBtn();
+}
+
+function renderTabs() {
+  const filtered = groups.filter(g => g.schedule === currentDay);
+  const isEven = currentDay === 'even';
+  document.getElementById('tabnav').innerHTML = filtered.map(g => {
+    const count = students.filter(s => s.group_id === g.id).length;
+    const isActive = g.id === currentGroupId;
+    const cls = isActive ? (isEven ? 'active-even' : 'active-odd') : '';
+    return `<div class="gtab ${cls}" onclick="selectGroup('${g.id}')">
+      <span class="gtab-dot" style="background:${g.color};"></span>
+      ${g.name}
+      <span class="gtab-count">${count}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSubbar() {
+  const g = groups.find(g => g.id === currentGroupId);
+  if (!g) return;
+  const count = students.filter(s => s.group_id === g.id).length;
+  document.getElementById('sb-name').textContent = g.name;
+  document.getElementById('sb-days-pill').innerHTML =
+    `<span style="width:7px;height:7px;border-radius:50%;background:${g.color};display:inline-block;"></span> ${g.schedule==='odd'?'Mon · Wed · Fri':'Tue · Thu · Sat'}`;
+  document.getElementById('sb-count-pill').innerHTML = `👥 ${count} students`;
+}
+
+function renderTable() {
+  const g = groups.find(g => g.id === currentGroupId);
+  if (!g) { document.getElementById('att-body').innerHTML = '<tr><td colspan="20"><div class="empty">No group selected</div></td></tr>'; return; }
+
+  const lessonDates = getLessonDates(currentYear, currentMonth, g.schedule);
+  const groupStudents = students.filter(s => s.group_id === g.id);
+  const today = formatDate(new Date());
+
+  // colgroup
+  document.getElementById('att-cols').innerHTML =
+    '<col class="c-name">' + lessonDates.map(() => '<col class="c-day">').join('');
+
+  // thead
+  const headCols = lessonDates.map(d => {
+    const isToday = d === today;
+    return `<th class="${isToday?'today-h':''}">
+      <div class="dh">
+        <span class="dh-d">${DAY_NAMES[new Date(d).getDay()]}</span>
+        <span class="dh-n">${new Date(d).getDate()}</span>
+        ${isToday ? '<span class="today-dot"></span>' : ''}
+      </div>
+    </th>`;
+  }).join('');
+  document.getElementById('att-head').innerHTML =
+    `<tr><th class="tl">Student</th>${headCols}</tr>`;
+
+  // tbody
+  if (groupStudents.length === 0) {
+    document.getElementById('att-body').innerHTML =
+      `<tr><td colspan="${lessonDates.length+1}"><div class="empty">No students in this group. Add students from the ⋯ menu.</div></td></tr>`;
+    document.getElementById('tbl-meta').textContent = '';
+    return;
+  }
+
+  document.getElementById('att-body').innerHTML = groupStudents.map((s, i) => {
+    const ac = avatarColor(i);
+    const cells = lessonDates.map(d => {
+      const key = `${s.id}_${d}`;
+      const status = attendance[key] || '';
+      const isToday = d === today;
+      const cls = status === 'full' ? 's-full' : status === 'partial' ? 's-partial' : status === 'absent' ? 's-absent' : 's-empty';
+      return `<td class="tc${isToday?' today-cell':''}">
+        <select class="att-select ${cls}" onchange="markAttendance('${s.id}','${d}',this)" data-sid="${s.id}" data-date="${d}">
+          <option value="" ${!status?'selected':''}>—</option>
+          <option value="full" ${status==='full'?'selected':''}>Full HW</option>
+          <option value="partial" ${status==='partial'?'selected':''}>Partial</option>
+          <option value="absent" ${status==='absent'?'selected':''}>Absent</option>
+        </select>
+      </td>`;
+    }).join('');
+    return `<tr>
+      <td class="tl">
+        <span class="avatar" style="background:${ac.bg};color:${ac.fg};">${initials(s.name)}</span>
+        <span class="student-name">${s.name}</span>
+      </td>
+      ${cells}
+    </tr>`;
+  }).join('');
+
+  document.getElementById('tbl-meta').textContent = `${lessonDates.length} lessons · ${MONTH_NAMES[currentMonth]} ${currentYear}`;
+}
+
+// ══════════════════════════════════════════════
+//  ATTENDANCE MARKING
+// ══════════════════════════════════════════════
+async function markAttendance(studentId, date, selectEl) {
+  const status = selectEl.value;
+  const key = `${studentId}_${date}`;
+
+  // Update class immediately for snappy UI
+  selectEl.className = 'att-select ' + (status==='full'?'s-full':status==='partial'?'s-partial':status==='absent'?'s-absent':'s-empty');
+
+  const g = groups.find(g => g.id === currentGroupId);
+  if (!g) return;
+
+  if (!status) {
+    // delete record
+    await sb.from('attendance').delete().eq('student_id', studentId).eq('date', date);
+    delete attendance[key];
+  } else {
+    const { error } = await sb.from('attendance').upsert({
+      student_id: studentId,
+      group_id: g.id,
+      date: date,
+      status: status
+    }, { onConflict: 'student_id,date' });
+    if (error) { showToast('Error saving: ' + error.message, 'error'); return; }
+    attendance[key] = status;
+  }
+}
+
+// ══════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════
+function switchDay(day) {
+  currentDay = day;
+  document.getElementById('btn-odd').className = 'dt-btn' + (day==='odd' ? ' odd-active' : '');
+  document.getElementById('btn-even').className = 'dt-btn' + (day==='even' ? ' even-active' : '');
+  const filtered = groups.filter(g => g.schedule === day);
+  if (filtered.length > 0) currentGroupId = filtered[0].id;
+  updateNotifyBtn();
+  renderAll();
+}
+
+function selectGroup(id) {
+  currentGroupId = id;
+  renderAll();
+}
+
+async function changeMonth(delta) {
+  currentMonth += delta;
+  if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+  if (currentMonth < 0)  { currentMonth = 11; currentYear--; }
+  document.getElementById('mn-label').textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+  await loadAttendance();
+  renderTable();
+}
+
+function updateNotifyBtn() {
+  const btn = document.getElementById('notify-all-btn');
+  btn.className = 'btn btn-primary' + (currentDay === 'even' ? ' amber' : '');
+}
+
+// ══════════════════════════════════════════════
+//  NOTIFICATIONS
+// ══════════════════════════════════════════════
+async function notifyGroup() {
+  const g = groups.find(g => g.id === currentGroupId);
+  if (!g) return;
+  await sendNotificationsForGroups([g]);
+}
+
+async function notifyAll() {
+  const todayGroups = groups.filter(g => g.schedule === currentDay);
+  await sendNotificationsForGroups(todayGroups);
+}
+
+async function sendNotificationsForGroups(targetGroups) {
+  const today = formatDate(new Date());
+  const todayDisplay = formatDateDisplay(new Date());
+
+  // Check it's actually a lesson day
+  const dayOfWeek = new Date().getDay();
+  const isOddDay  = [1,3,5].includes(dayOfWeek);
+  const isEvenDay = [2,4,6].includes(dayOfWeek);
+
+  let totalSent = 0, skipped = 0;
+
+  for (const g of targetGroups) {
+    if ((g.schedule === 'odd' && !isOddDay) || (g.schedule === 'even' && !isEvenDay)) {
+      skipped++;
+      continue;
+    }
+    const groupStudents = students.filter(s => s.group_id === g.id);
+    const tgChatId = g.tg_chat_id || '-1002278603530';
+
+    for (const s of groupStudents) {
+      const status = attendance[`${s.id}_${today}`];
+      if (!status) continue;
+
+      let msgTemplate = '';
+      if (status === 'full')    msgTemplate = settings['msg_full']    || "Assalomu alaykum! {name} bugun darsda qatnashdi va uy vazifasini to'liq bajarib keldi ✅ ({date})";
+      if (status === 'partial') msgTemplate = settings['msg_partial'] || "Assalomu alaykum! {name} bugun darsda qatnashdi, lekin uy vazifasini to'liq bajarmadi ⚠️ ({date})";
+      if (status === 'absent')  msgTemplate = settings['msg_absent']  || "Assalomu alaykum! {name} bugun darsga kelmadi 😔 Sababi haqida xabar bering. ({date})";
+
+      const msg = msgTemplate.replace('{name}', s.name).replace('{date}', todayDisplay);
+
+      // Send Telegram
+      const botToken = settings['bot_token'] || '8750951505:AAFnIhFBLK__W6SEiEstiwYfog1SsCraBEc';
+      try {
+        await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: tgChatId, text: msg })
+        });
+      } catch(e) { console.warn('TG error:', e); }
+
+      // Send SMS
+      const smsUrl   = settings['sms_url']      || 'https://api.sms-gate.app/3rdparty/v1';
+      const smsLogin = settings['sms_login']     || 'MWJV_H';
+      const smsPwd   = settings['sms_password']  || 'cxohn8uujmph2b';
+      const simSlot  = parseInt(settings['sms_sim_slot'] || '1');
+
+      if (s.phone) {
+        try {
+          const creds = btoa(`${smsLogin}:${smsPwd}`);
+          await fetch(`${smsUrl}/message`, {
+            method: 'POST',
+            headers: { 'Authorization': `Basic ${creds}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phoneNumbers: [s.phone], message: msg, simNumber: simSlot })
+          });
+        } catch(e) { console.warn('SMS error:', e); }
+      }
+
+      // Mark as notified
+      await sb.from('attendance').update({ notified: true })
+        .eq('student_id', s.id).eq('date', today);
+
+      totalSent++;
+    }
+  }
+
+  if (skipped > 0 && totalSent === 0) {
+    showToast('No lessons today for selected groups', 'error');
+  } else {
+    showToast(`✓ Sent ${totalSent} notification${totalSent!==1?'s':''}`, 'success');
+  }
+}
+
+// ══════════════════════════════════════════════
+//  MODALS
+// ══════════════════════════════════════════════
+function openModal(name) {
+  closeMenu();
+  document.getElementById(`modal-${name}`).classList.remove('hidden');
+
+  // Pre-populate dropdowns
+  if (name === 'add-student') {
+    document.getElementById('add-group').innerHTML =
+      groups.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+    document.getElementById('add-name').value = '';
+    document.getElementById('add-phone').value = '';
+    document.getElementById('add-notes').value = '';
+    // Default to current group
+    const opt = document.querySelector(`#add-group option[value="${currentGroupId}"]`);
+    if (opt) opt.selected = true;
+  }
+  if (name === 'edit-student') {
+    populateStudentSelect('edit-select', currentGroupId);
+    fillEditForm();
+  }
+  if (name === 'transfer-student') {
+    populateStudentSelect('transfer-select', currentGroupId);
+    document.getElementById('transfer-to-group').innerHTML =
+      groups.filter(g=>g.id!==currentGroupId).map(g=>`<option value="${g.id}">${g.name}</option>`).join('');
+  }
+  if (name === 'remove-student') {
+    populateStudentSelect('remove-select', currentGroupId);
+  }
+  if (name === 'edit-group') {
+    const g = groups.find(g=>g.id===currentGroupId);
+    if (g) {
+      document.getElementById('eg-name').value = g.name;
+      document.getElementById('eg-schedule').value = g.schedule;
+      document.getElementById('eg-color').value = g.color || '#185FA5';
+      document.getElementById('eg-tg').value = g.tg_chat_id || '';
+    }
+  }
+  if (name === 'delete-group') {
+    const g = groups.find(g=>g.id===currentGroupId);
+    document.getElementById('del-group-name').textContent = g ? g.name : '';
+  }
+}
+
+function closeModal(name) {
+  document.getElementById(`modal-${name}`).classList.add('hidden');
+}
+
+function populateStudentSelect(selectId, groupId) {
+  const groupStudents = students.filter(s => s.group_id === groupId);
+  document.getElementById(selectId).innerHTML =
+    groupStudents.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+function fillEditForm() {
+  const sid = document.getElementById('edit-select').value;
+  const s = students.find(s => s.id === sid);
+  if (!s) return;
+  document.getElementById('edit-name').value  = s.name  || '';
+  document.getElementById('edit-phone').value = s.phone || '';
+  document.getElementById('edit-notes').value = s.notes || '';
+}
+
+// ── ADD STUDENT ──
+async function addStudent() {
+  const name  = document.getElementById('add-name').value.trim();
+  const phone = document.getElementById('add-phone').value.trim();
+  const gid   = document.getElementById('add-group').value;
+  const notes = document.getElementById('add-notes').value.trim();
+  if (!name) { showToast('Name is required', 'error'); return; }
+  const { error } = await sb.from('students').insert({ name, phone, notes, group_id: gid, active: true });
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('add-student');
+  await loadStudents();
+  renderAll();
+  showToast('Student added ✓', 'success');
+}
+
+// ── EDIT STUDENT ──
+async function saveEditStudent() {
+  const sid   = document.getElementById('edit-select').value;
+  const name  = document.getElementById('edit-name').value.trim();
+  const phone = document.getElementById('edit-phone').value.trim();
+  const notes = document.getElementById('edit-notes').value.trim();
+  if (!sid || !name) { showToast('Name is required', 'error'); return; }
+  const { error } = await sb.from('students').update({ name, phone, notes }).eq('id', sid);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('edit-student');
+  await loadStudents();
+  renderAll();
+  showToast('Student updated ✓', 'success');
+}
+
+// ── TRANSFER STUDENT ──
+async function transferStudent() {
+  const sid  = document.getElementById('transfer-select').value;
+  const toGid = document.getElementById('transfer-to-group').value;
+  if (!sid || !toGid) return;
+  const { error } = await sb.from('students').update({ group_id: toGid }).eq('id', sid);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('transfer-student');
+  await loadStudents();
+  renderAll();
+  showToast('Student transferred ✓', 'success');
+}
+
+// ── REMOVE STUDENT ──
+async function removeStudent() {
+  const sid = document.getElementById('remove-select').value;
+  if (!sid) return;
+  const { error } = await sb.from('students').update({ active: false }).eq('id', sid);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('remove-student');
+  await loadStudents();
+  renderAll();
+  showToast('Student removed ✓', 'success');
+}
+
+// ── NEW GROUP ──
+async function createGroup() {
+  const name     = document.getElementById('new-group-name').value.trim();
+  const schedule = document.getElementById('new-group-schedule').value;
+  const color    = document.getElementById('new-group-color').value;
+  const tgId     = document.getElementById('new-group-tg').value.trim();
+  if (!name) { showToast('Name is required', 'error'); return; }
+  const { error } = await sb.from('groups').insert({ name, schedule, color, tg_chat_id: tgId });
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('new-group');
+  await loadGroups();
+  renderAll();
+  showToast('Group created ✓', 'success');
+}
+
+// ── EDIT GROUP ──
+async function saveEditGroup() {
+  const name     = document.getElementById('eg-name').value.trim();
+  const schedule = document.getElementById('eg-schedule').value;
+  const color    = document.getElementById('eg-color').value;
+  const tgId     = document.getElementById('eg-tg').value.trim();
+  if (!name) { showToast('Name is required', 'error'); return; }
+  const { error } = await sb.from('groups').update({ name, schedule, color, tg_chat_id: tgId }).eq('id', currentGroupId);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('edit-group');
+  await loadGroups();
+  renderAll();
+  showToast('Group updated ✓', 'success');
+}
+
+// ── DELETE GROUP ──
+async function deleteGroup() {
+  const { error } = await sb.from('groups').delete().eq('id', currentGroupId);
+  if (error) { showToast('Error: ' + error.message, 'error'); return; }
+  closeModal('delete-group');
+  await loadGroups();
+  await loadStudents();
+  const filtered = groups.filter(g=>g.schedule===currentDay);
+  currentGroupId = filtered.length ? filtered[0].id : (groups.length ? groups[0].id : null);
+  renderAll();
+  showToast('Group deleted ✓', 'success');
+}
+
+// ══════════════════════════════════════════════
+//  STATISTICS
+// ══════════════════════════════════════════════
+async function openStatsModal() {
+  closeMenu();
+  statsYear = currentYear;
+  statsMonth = currentMonth;
+  document.getElementById('modal-stats').classList.remove('hidden');
+  await renderStats();
+}
+
+async function changeStatsMonth(delta) {
+  statsMonth += delta;
+  if (statsMonth > 11) { statsMonth = 0; statsYear++; }
+  if (statsMonth < 0)  { statsMonth = 11; statsYear--; }
+  await renderStats();
+}
+
+async function renderStats() {
+  document.getElementById('stats-mn-label').textContent = `${MONTH_NAMES[statsMonth]} ${statsYear}`;
+  const firstDay = `${statsYear}-${String(statsMonth+1).padStart(2,'0')}-01`;
+  const lastDay  = `${statsYear}-${String(statsMonth+1).padStart(2,'0')}-${new Date(statsYear, statsMonth+1, 0).getDate()}`;
+  const { data } = await sb.from('attendance').select('*').gte('date',firstDay).lte('date',lastDay);
+  const records = data || [];
+
+  const total = records.length;
+  const full    = records.filter(r=>r.status==='full').length;
+  const partial = records.filter(r=>r.status==='partial').length;
+  const absent  = records.filter(r=>r.status==='absent').length;
+  const pct = v => total ? Math.round(v/total*100) : 0;
+
+  document.getElementById('stats-summary').innerHTML = `
+    <div class="stat-cell"><div class="stat-label">Records</div><div class="stat-val" style="color:var(--blue)">${total}</div></div>
+    <div class="stat-cell"><div class="stat-label">Full HW</div><div class="stat-val" style="color:var(--green)">${pct(full)}%</div></div>
+    <div class="stat-cell"><div class="stat-label">Partial</div><div class="stat-val" style="color:var(--yellow)">${pct(partial)}%</div></div>
+    <div class="stat-cell"><div class="stat-label">Absent</div><div class="stat-val" style="color:var(--red)">${pct(absent)}%</div></div>
+  `;
+
+  const barsHtml = groups.map(g => {
+    const gr = records.filter(r=>r.group_id===g.id);
+    const gt = gr.length;
+    const gp = gt ? Math.round(gr.filter(r=>r.status==='full'||r.status==='partial').length/gt*100) : 0;
+    return `<div class="bar-row">
+      <span class="bar-lbl">
+        <span style="width:8px;height:8px;border-radius:50%;background:${g.color};display:inline-block;flex-shrink:0;"></span>
+        ${g.name}
+      </span>
+      <div class="bar-track"><div class="bar-fill" style="width:${gp}%;background:${g.color};"></div></div>
+      <span class="bar-pct" style="color:${g.color};">${gp}%</span>
+    </div>`;
+  }).join('');
+  document.getElementById('stats-bars').innerHTML =
+    `<div style="font-size:10px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;">Attendance rate by group</div>` + barsHtml;
+}
+
+// ══════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════
+function applySettingsToUI() {
+  document.getElementById('set-bot-token').value  = settings['bot_token']    || '';
+  document.getElementById('set-sms-url').value    = settings['sms_url']      || '';
+  document.getElementById('set-sms-login').value  = settings['sms_login']    || '';
+  document.getElementById('set-sms-password').value = settings['sms_password'] || '';
+  document.getElementById('set-sms-sim').value    = settings['sms_sim_slot'] || '1';
+  document.getElementById('set-msg-full').value   = settings['msg_full']     || '';
+  document.getElementById('set-msg-partial').value= settings['msg_partial']  || '';
+  document.getElementById('set-msg-absent').value = settings['msg_absent']   || '';
+
+  document.getElementById('tg-chat-ids').innerHTML = groups.map(g => `
+    <div class="settings-row">
+      <div class="settings-row-label" style="display:flex;align-items:center;gap:6px;">
+        <span style="width:8px;height:8px;border-radius:50%;background:${g.color};display:inline-block;"></span>
+        ${g.name}
+      </div>
+      <div class="settings-row-input">
+        <input class="form-input" style="width:100%;" id="tg-${g.id}" value="${g.tg_chat_id||''}" placeholder="-1001234567890">
+      </div>
+    </div>`).join('');
+}
+
+function showSettings() {
+  closeMenu();
+  applySettingsToUI();
+  document.getElementById('main-view').style.display = 'none';
+  document.getElementById('settings-view').classList.add('visible');
+}
+
+function hideSettings() {
+  document.getElementById('settings-view').classList.remove('visible');
+  document.getElementById('main-view').style.display = 'flex';
+}
+
+async function saveSettings() {
+  const updates = [
+    { key: 'bot_token',    value: document.getElementById('set-bot-token').value.trim() },
+    { key: 'sms_url',      value: document.getElementById('set-sms-url').value.trim() },
+    { key: 'sms_login',    value: document.getElementById('set-sms-login').value.trim() },
+    { key: 'sms_password', value: document.getElementById('set-sms-password').value.trim() },
+    { key: 'sms_sim_slot', value: document.getElementById('set-sms-sim').value.trim() },
+    { key: 'msg_full',     value: document.getElementById('set-msg-full').value.trim() },
+    { key: 'msg_partial',  value: document.getElementById('set-msg-partial').value.trim() },
+    { key: 'msg_absent',   value: document.getElementById('set-msg-absent').value.trim() },
+  ];
+
+  for (const u of updates) {
+    await sb.from('settings').upsert({ key: u.key, value: u.value }, { onConflict: 'key' });
+    settings[u.key] = u.value;
+  }
+
+  // Save TG chat IDs per group
+  for (const g of groups) {
+    const val = document.getElementById(`tg-${g.id}`)?.value.trim() || '';
+    await sb.from('groups').update({ tg_chat_id: val }).eq('id', g.id);
+    g.tg_chat_id = val;
+  }
+
+  showToast('Settings saved ✓', 'success');
+}
+
+// ══════════════════════════════════════════════
+//  DROPDOWN MENU
+// ══════════════════════════════════════════════
+function toggleMenu() {
+  document.getElementById('main-menu').classList.toggle('hidden');
+}
+function closeMenu() {
+  document.getElementById('main-menu').classList.add('hidden');
+}
+document.addEventListener('click', e => {
+  if (!document.getElementById('menu-btn').contains(e.target)) closeMenu();
+});
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function getLessonDates(year, month, schedule) {
+  const weekdays = schedule === 'odd' ? [1,3,5] : [2,4,6];
+  const dates = [];
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  for (let d = 1; d <= daysInMonth; d++) {
+    const date = new Date(year, month, d);
+    if (weekdays.includes(date.getDay())) dates.push(formatDate(date));
+  }
+  return dates;
+}
+
+function formatDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function formatDateDisplay(d) {
+  return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
+}
+
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (type ? ' '+type : '');
+  setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+
+// Set initial month label
+document.getElementById('mn-label').textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+
+// Start
+init();
+</script>
+</body>
+</html>
